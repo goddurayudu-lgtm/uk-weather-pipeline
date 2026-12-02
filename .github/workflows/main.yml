@@ -1,0 +1,36 @@
+name: live-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Start date (YYYY-MM-DD)"
+        default: "2024-01-01"
+      end:
+        description: "End date (YYYY-MM-DD)"
+        default: "2024-12-31"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run pipeline on live API
+        run: PYTHONPATH=src python -m weather_pipeline.pipeline --start ${{ inputs.start }} --end ${{ inputs.end }}
+      - name: Run it again to prove reruns create no duplicates
+        run: PYTHONPATH=src python -m weather_pipeline.pipeline --start ${{ inputs.start }} --end ${{ inputs.end }}
+      - name: Print results
+        run: |
+          echo '## Pipeline results' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          PYTHONPATH=src python scripts/summary.py >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-warehouse
+          path: data/

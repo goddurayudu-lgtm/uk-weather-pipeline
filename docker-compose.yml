@@ -1,0 +1,19 @@
+# Single-container Airflow for local development (not a production setup).
+#   docker compose up      -> UI at http://localhost:8080 (credentials printed in the logs)
+services:
+  airflow:
+    image: apache/airflow:2.10.5
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      PYTHONPATH: /opt/airflow/src
+      WEATHER_DB: /opt/airflow/data/warehouse.duckdb
+      WEATHER_RAW_DIR: /opt/airflow/data/raw
+      WEATHER_CURATED_DIR: /opt/airflow/data/curated
+      _PIP_ADDITIONAL_REQUIREMENTS: "duckdb pandas pyarrow requests"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+      - ./data:/opt/airflow/data
